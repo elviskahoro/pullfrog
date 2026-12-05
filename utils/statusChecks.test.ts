@@ -81,13 +81,22 @@ describe("reportStatusChecks: verdict after a run that pushed", () => {
   it("never carries a prior approval onto unreviewed pushed code", async () => {
     const { ctx, created } = makeCtx({ verdicts: { [FROM]: "success" }, pushedHeadSha: PUSHED });
     await reportStatusChecks(ctx, { runSucceeded: true });
-    expect(created).toHaveLength(0);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.conclusion).toBe("neutral");
   });
 
-  it("posts nothing when there was no prior verdict", async () => {
+  it("posts a neutral check when there was no prior verdict", async () => {
     const { ctx, created } = makeCtx({ verdicts: {}, pushedHeadSha: PUSHED });
     await reportStatusChecks(ctx, { runSucceeded: true });
-    expect(created).toHaveLength(0);
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ head_sha: PUSHED, conclusion: "neutral" });
+  });
+
+  it("still posts on the pushed head when the run failed", async () => {
+    const { ctx, created } = makeCtx({ verdicts: { [FROM]: "success" }, pushedHeadSha: PUSHED });
+    await reportStatusChecks(ctx, { runSucceeded: false });
+    expect(created).toHaveLength(1);
+    expect(created[0]?.conclusion).toBe("neutral");
   });
 
   it("does not shadow a verdict already posted on the pushed head", async () => {
