@@ -98,8 +98,13 @@ export async function reportStatusChecks(
     !approval && (ctx.toolState.selectedMode === "IncrementalReview" || pushedSha !== undefined);
   // everything below needs a head sha, which costs an API call — skip it when there is
   // nothing left to post.
+  // a run that pushed is the exception to the clean-run gate: the pushed head is otherwise
+  // left "Expected" forever, so it always gets a status, even when the run later failed.
+  const pushedWithoutVerdict =
+    !approval && pushedSha !== undefined && ctx.toolState.selectedMode !== "IncrementalReview";
   const needsApprovalCheck =
-    ctx.payload.approvalCheck && params.runSucceeded && (approval !== undefined || carriesApproval);
+    ctx.payload.approvalCheck &&
+    (pushedWithoutVerdict || (params.runSucceeded && (approval !== undefined || carriesApproval)));
   const needsFallbackRunCheck = ctx.payload.runStatusCheck && checkRunId === undefined;
   if (!needsApprovalCheck && !needsFallbackRunCheck) return;
 
@@ -138,6 +143,7 @@ export async function reportStatusChecks(
         return undefined;
       });
   if (!verdict) return;
+  const neutral = "neutral" in verdict && verdict.neutral === true;
 
   const createParams: RestEndpointMethodTypes["checks"]["create"]["parameters"] = {
     owner: ctx.repo.owner,
@@ -145,11 +151,17 @@ export async function reportStatusChecks(
     name: APPROVAL_CHECK_NAME,
     head_sha: verdict.sha,
     status: "completed",
-    conclusion: verdict.wouldApprove ? "success" : "failure",
+    conclusion: neutral ? "neutral" : verdict.wouldApprove ? "success" : "failure",
     output: {
-      title: verdict.wouldApprove ? "Pullfrog would approve" : "Pullfrog would not approve",
+      title: neutral
+        ? "Fix pushed, re-review required"
+        : verdict.wouldApprove
+          ? "Pullfrog would approve"
+          : "Pullfrog would not approve",
       summary:
-        (verdict.wouldApprove
+        (neutral
+          ? "Pullfrog pushed commits that no review covered. Request a re-review to get a verdict."
+          : verdict.wouldApprove
           ? "Pullfrog has no outstanding review feedback on this PR."
           : "Pullfrog has outstanding review feedback or requested changes on this PR.") +
         verdict.carriedLine,
@@ -231,12 +243,17 @@ async function carriedRejectionAfterPush(
   fromSha: string | undefined,
   pushedSha: string
 ) {
-  if (!fromSha || fromSha === pushedSha) return undefined;
+  if (fromSha === pushedSha) return undefined;
   if ((await latestApprovalConclusion(ctx, pushedSha)) !== undefined) return undefined;
-  const prior = await latestApprovalConclusion(ctx, fromSha);
-  if (prior === undefined || prior === "success") return undefined;
+  const prior = fromSha ? await latestApprovalConclusion(ctx, fromSha) : undefined;
+  if (!fromSha || prior === undefined || prior === "success") {
+    // never leave the pushed head without a status: a neutral one is visibly not a verdict.
+    log.info(`» pushed head ${pushedSha.slice(0, 7)} is not re-reviewed; posting a neutral ${APPROVAL_CHECK_NAME}`);
+    return { wouldApprove: false, neutral: true, sha: pushedSha, carriedLine: "" };
+  }
   return {
     wouldApprove: false,
+    neutral: false,
     sha: pushedSha,
     carriedLine: `\n\nThis run pushed commits that no review covered, so the verdict on ${fromSha.slice(0, 7)} carries forward. Request a re-review to clear it.`,
   };
