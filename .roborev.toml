@@ -1,0 +1,6 @@
+# roborev review configuration for pullfrog.
+# Review with the pi agent via the Vercel AI Gateway (AI_GATEWAY_API_KEY comes
+# from the RWX `code-review` vault, see .rwx/roborev.yml).
+agent = "pi"
+# Default only; the roborev package sets the model per attempt from the vault var GATEWAY_MODELS.
+model = "vercel/deepseek/deepseek-v4.1-flash-1017"
