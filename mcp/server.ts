@@ -161,8 +161,6 @@ function buildCommonTools(ctx: ToolContext, outputSchema?: JsonSchema): Pullfrog
     EditCommentTool(ctx),
     ReplyToReviewCommentTool(ctx),
     IssueTool(ctx),
-    CloseCurrentTool(ctx),
-    ReopenCurrentTool(ctx),
     IssueInfoTool(ctx),
     GetIssueCommentsTool(ctx),
     GetIssueEventsTool(ctx),
@@ -179,6 +177,12 @@ function buildCommonTools(ctx: ToolContext, outputSchema?: JsonSchema): Pullfrog
     GitTool(ctx),
     GitFetchTool(ctx),
   ];
+
+  // structured-output runs (e.g. a CI merge-gate that returns a verdict) must not change the
+  // state of the object they review: the verdict is the output, not a close
+  if (!outputSchema) {
+    tools.push(CloseCurrentTool(ctx), ReopenCurrentTool(ctx));
+  }
 
   // uploads are signed against the API token, which run-context issues only with OIDC
   if (ctx.apiToken) {

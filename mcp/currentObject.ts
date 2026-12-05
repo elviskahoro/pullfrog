@@ -47,6 +47,9 @@ async function resolveCurrentObject(ctx: ToolContext) {
 }
 
 export const CloseCurrent = type({
+  comment: type("string > 0").describe(
+    "required explanation posted on the issue or pull request before it is closed, so the close is never silent"
+  ),
   state_reason: type
     .enumerated("completed", "not_planned", "duplicate")
     .describe(
@@ -61,10 +64,17 @@ export function CloseCurrentTool(ctx: ToolContext) {
     description:
       "Close the issue or pull request this run was triggered on. " +
       'Example: `close_current({ state_reason: "duplicate" })`. ' +
-      "Comment first to explain the decision — closing alone is opaque to the author.",
+      "A `comment` explaining the decision is required and is posted before closing.",
     parameters: CloseCurrent,
     execute: execute(async (params) => {
       const target = await resolveCurrentObject(ctx);
+
+      await ctx.octokit.rest.issues.createComment({
+        owner: ctx.repo.owner,
+        repo: ctx.repo.name,
+        issue_number: target.issueNumber,
+        body: params.comment,
+      });
 
       const result = target.isPr
         ? await ctx.octokit.rest.pulls.update({
