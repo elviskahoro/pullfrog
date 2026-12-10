@@ -231,6 +231,13 @@ async function carriedApproval(ctx: ToolContext, pullNumber: number, pushedSha?:
   };
 }
 
+/*
+ * decision (#12): autofix IS allowed to fire on a failing `pullfrog-approval` check. we do not
+ * skip it: a failing verdict is the main thing worth fixing, and skipping would leave a rejected
+ * head with nobody addressing it. the hang this causes (the pushed head never gets a verdict) is
+ * handled here instead, by carrying the rejection / posting a neutral check on the pushed head.
+ * revisit if the server-side trigger shows fix/re-review cycles that do not converge.
+ */
 /**
  * the verdict for a run that pushed commits without reviewing them. an autofix triggered by a
  * failing `pullfrog-approval` pushes a new head, and nothing re-reviews a bot push, so the
