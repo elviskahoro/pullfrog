@@ -1,0 +1,12 @@
+# Paths carrying fork-only patches. Upstream changes here get flagged in sync PRs.
+utils/statusChecks.ts
+utils/statusChecks.test.ts
+utils/reviewCleanup.ts
+utils/reviewCleanup.test.ts
+mcp/currentObject.ts
+mcp/currentObject.test.ts
+mcp/server.ts
+mcp/git.ts
+toolState.ts
+.rwx/
+.roborev.toml
