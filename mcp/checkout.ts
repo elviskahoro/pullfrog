@@ -362,7 +362,7 @@ async function abortIfPullRequestMoved(args: {
   const stillValid = await isPullRequestStillDispatchable(args);
   if (stillValid) return;
   throw new Error(
-    `PR #${args.pr.number} is no longer in the state it was at dispatch (likely closed, merged, or force-pushed between webhook fire and run start). aborting checkout — re-trigger the run if this PR is still active.`
+    `PR #${args.pr.number} is no longer in the state it was at dispatch (likely closed, merged, or force-pushed between webhook fire and run start). aborting checkout — dispatch the run again via the rwx CLI (`rwx run`) if this PR is still active.`
   );
 }
 

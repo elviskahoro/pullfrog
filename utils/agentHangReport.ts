@@ -65,7 +65,7 @@ export function formatAgentHangBody(input: {
     return renderFailure({
       headline: "Your model provider's account is out of credit.",
       detail:
-        "The provider kept refusing the request, so Pullfrog stopped the run. Top up the account, then re-trigger.",
+        "The provider kept refusing the request, so Pullfrog stopped the run. Top up the account, then dispatch the run again via the rwx CLI (`rwx run`).",
       details,
       links: billingUrl ? [{ label: "Top up", url: billingUrl }] : [],
     });
@@ -75,14 +75,14 @@ export function formatAgentHangBody(input: {
     return renderFailure({
       headline: "Your model provider's usage limit is reached.",
       detail:
-        "The provider kept refusing the request until the limit resets, so Pullfrog stopped the run. Re-trigger once it resets, or pick another model.",
+        "The provider kept refusing the request until the limit resets, so Pullfrog stopped the run. Dispatch the run again via the rwx CLI (`rwx run`) once it resets, or pick another model.",
       details,
     });
   }
   if (diagnostic.lastProviderError) {
     return renderFailure({
       headline: "The model provider kept returning errors, so Pullfrog stopped this run.",
-      detail: `The last one was \`${diagnostic.lastProviderError}\`. Re-trigger to try again.`,
+      detail: `The last one was \`${diagnostic.lastProviderError}\`. Dispatch the run again via the rwx CLI (`rwx run`) to try again.`,
       details,
     });
   }
@@ -92,13 +92,13 @@ export function formatAgentHangBody(input: {
     return renderFailure({
       headline: `The model never responded, so Pullfrog stopped this run${idle ? ` after ${idle}` : ""}.`,
       detail:
-        "The request went out but nothing came back. This is usually temporary, so re-trigger to try again.",
+        "The request went out but nothing came back. This is usually temporary, so dispatch the run again via the rwx CLI (`rwx run`) to try again.",
       details,
     });
   }
   return renderFailure({
     headline: `The agent went quiet${idle ? ` for ${idle}` : ""}, so Pullfrog stopped this run.`,
-    detail: "Re-trigger to try again.",
+    detail: "Dispatch the run again via the rwx CLI (`rwx run`) to try again.",
     details,
   });
 }

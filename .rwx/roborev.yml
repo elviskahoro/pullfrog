@@ -2,6 +2,8 @@
 # is not a PR check, posts no comment or status, and does not replace
 # pullfrog-approval. Run it before pushing:
 #   rwx run .rwx/roborev.yml --wait
+# To rerun, dispatch the run again with the same rwx CLI command; do not re-run
+# the GitHub job.
 # It reviews local work (committed or not) against origin/main with the model in
 # .roborev.toml (pi + Vercel AI Gateway, model waterfall from the code-review vault) and fails when roborev reports findings.
 # The logic lives in the elviskahoro/roborev package (oss-hq rwx-packages/roborev).

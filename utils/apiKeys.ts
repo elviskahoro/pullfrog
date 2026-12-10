@@ -211,7 +211,7 @@ export function buildSecretsUnavailableError(): string {
   return renderFailure({
     headline: `Pullfrog ${SECRETS_UNAVAILABLE_MARKER} for this run.`,
     detail:
-      "They're still saved; this is a temporary failure on our side. Re-trigger to try again, and tell us in Discord if it keeps happening.",
+      "They're still saved; this is a temporary failure on our side. Dispatch the run again via the rwx CLI (`rwx run`) to try again, and tell us in Discord if it keeps happening.",
     links: [DISCORD_LINK],
   });
 }
@@ -993,7 +993,7 @@ function describeRefusal(params: { credential: RefusedCredential; owner: string;
   const dashboard = PROVIDER_DASHBOARDS[credentialProvider(credential.name)?.id ?? ""];
   const what = subscription ? `Your ${subscription.label}` : `Your \`${credential.name}\``;
   if (verdict.status === "exhausted" && subscription) {
-    return `${what} has hit its usage limit${resetClause(verdict.resetAt)}. Re-trigger after it resets, or add an API key for this provider, which Pullfrog falls back to automatically.`;
+    return `${what} has hit its usage limit${resetClause(verdict.resetAt)}. Dispatch the run again via the rwx CLI (`rwx run`) after it resets, or add an API key for this provider, which Pullfrog falls back to automatically.`;
   }
   if (verdict.status === "exhausted") {
     return `${what} is out of credit or quota. ${dashboard ? `[Add credit](${dashboard.billing})` : "Add credit"} with the provider, or raise its quota.`;
@@ -1051,7 +1051,7 @@ export function formatApiKeyErrorSummary(params: {
     const reset = CLAUDE_SESSION_LIMIT_PATTERN.exec(params.raw)?.[1]?.trim();
     return renderFailure({
       headline: "Your Claude subscription has hit its usage limit.",
-      detail: `${reset ? `It resets at **${reset}**. ` : ""}Re-trigger after that, or connect an Anthropic API key, which Pullfrog falls back to automatically.`,
+      detail: `${reset ? `It resets at **${reset}**. ` : ""}Dispatch the run again via the rwx CLI (`rwx run`) after that, or connect an Anthropic API key, which Pullfrog falls back to automatically.`,
       details,
       links: [providerLink(params.owner)],
     });
@@ -1109,8 +1109,8 @@ export function formatApiKeyErrorSummary(params: {
         ? `Your ${subscription.label}'s sign-in has expired or been revoked.`
         : "Your provider sign-in has expired or been revoked.",
       detail: subscription
-        ? `${SIGN_IN_AGAIN(subscription.command)}, then re-trigger.`
-        : "Sign in again with `pullfrog auth claude`, `pullfrog auth codex` or `pullfrog auth grok` in a terminal, whichever this repo uses, then re-trigger.",
+        ? `${SIGN_IN_AGAIN(subscription.command)}, then dispatch the run again via the rwx CLI (`rwx run`).`
+        : "Sign in again with `pullfrog auth claude`, `pullfrog auth codex` or `pullfrog auth grok` in a terminal, whichever this repo uses, then dispatch the run again via the rwx CLI (`rwx run`).",
       details,
       links: [pickModelLink(params)],
     });
@@ -1124,7 +1124,7 @@ export function formatApiKeyErrorSummary(params: {
   if (subscription && hasEnvVar(subscription.env) && params.credential !== "api_key") {
     return renderFailure({
       headline: `Your ${subscription.label} was rejected during this run.`,
-      detail: `${SIGN_IN_AGAIN(subscription.command)}, then re-trigger.`,
+      detail: `${SIGN_IN_AGAIN(subscription.command)}, then dispatch the run again via the rwx CLI (`rwx run`).`,
       details,
       links: [pickModelLink(params)],
     });

@@ -75,6 +75,16 @@ Pullfrog works with any LLM provider: Anthropic, OpenAI, Google, xAI, Mistral, D
 - 🪝 **Hooks** — setup, post-checkout, pre-push, and stop scripts that run inside the agent's permission boundary. A stop script that exits non-zero resumes the agent with the failure as context, so it fixes its own broken push instead of opening a red PR.
 - 🔐 **GitHub-native permissions** — GitHub remains the single source of truth for access control. Users only see repos they already have access to; org settings require an org owner.
 
+## Rerunning Pullfrog
+
+To rerun, dispatch the run again via the rwx CLI:
+
+```sh
+rwx run .rwx/roborev.yml --wait
+```
+
+A new dispatch on the same branch replaces the stale run. Don't re-run the GitHub job.
+
 ## Pricing
 
 Pullfrog is free for developers on personal GitHub accounts and free for open-source repos. Pro is $30/month for the whole organization with no per-run or per-seat billing — required for an org's private repos, optional everywhere else. Pullfrog also covers model cost for impactful open-source projects — [apply here](https://pullfrog.com/for-oss).

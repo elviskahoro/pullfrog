@@ -309,7 +309,7 @@ function formatProviderBillingExhausted(ctx: RenderContext): string {
 
   return renderFailure({
     headline: `Your ${ctx.account.phrase} is out of credit.`,
-    detail: "Top it up, then re-trigger Pullfrog.",
+    detail: "Top it up, then dispatch the run again via the rwx CLI (`rwx run`).",
     details: providerResponse(ctx),
     links: ctx.account.billingUrl
       ? [{ label: `Top up ${ctx.account.name}`, url: ctx.account.billingUrl }]
@@ -333,8 +333,8 @@ function formatProviderUsageLimit(ctx: RenderContext): string {
   return renderFailure({
     headline: `Your ${ctx.account.phrase} has hit its usage limit.`,
     detail: ctx.account.subscription
-      ? `${resets}It resets on its own, so re-trigger after that, or connect an API key, which Pullfrog falls back to automatically.`
-      : `${resets}Raise the limit with the provider, or re-trigger once it resets.`,
+      ? `${resets}It resets on its own, so dispatch the run again via the rwx CLI (`rwx run`) after that, or connect an API key, which Pullfrog falls back to automatically.`
+      : `${resets}Raise the limit with the provider, or dispatch the run again via the rwx CLI (`rwx run`) once it resets.`,
     details: providerResponse(ctx),
     links: [providerLink(ctx.repo.owner), pickModelLink(ctx.repo)],
   });
@@ -350,7 +350,7 @@ function formatTransientUpstreamBody(ctx: RenderContext): string {
   if (/\bmodel is at capacity\b/i.test(ctx.errorMessage)) {
     return renderFailure({
       headline: `${ctx.account.name ? `${ctx.account.name}'s model` : "The model"} is at capacity right now.`,
-      detail: "Re-trigger in a few minutes, or pick another model.",
+      detail: "Dispatch the run again via the rwx CLI (`rwx run`) in a few minutes, or pick another model.",
       details: providerResponse(ctx),
       links: [pickModelLink(ctx.repo)],
     });
@@ -358,7 +358,7 @@ function formatTransientUpstreamBody(ctx: RenderContext): string {
   return renderFailure({
     headline: `${ctx.account.name ?? "The model provider"} had a temporary failure.`,
     detail:
-      "Nothing on your side is at fault. Re-trigger to try again; if it keeps happening, check the provider's status page.",
+      "Nothing on your side is at fault. Dispatch the run again via the rwx CLI (`rwx run`) to try again; if it keeps happening, check the provider's status page.",
     details: providerResponse(ctx),
   });
 }
@@ -449,7 +449,7 @@ function formatChatgptPlanRefusal(ctx: RenderContext, params: { model: string })
   return renderFailure({
     headline: `The ChatGPT plan this run used doesn't include \`${params.model}\`.`,
     detail: limit
-      ? `It ran on that subscription because another one has hit its usage limit${resetClause(limit.resetAt)}. Re-trigger after it resets, or pick a model both plans include.`
+      ? `It ran on that subscription because another one has hit its usage limit${resetClause(limit.resetAt)}. Dispatch the run again via the rwx CLI (`rwx run`) after it resets, or pick a model both plans include.`
       : "Pick a model the plan includes, upgrade the plan, or disconnect the subscription to run on an API key.",
     details: { summary: "OpenAI's response", text: ctx.errorMessage },
     links: [pickModelLink(ctx.repo), providerLink(ctx.repo.owner)],
@@ -551,7 +551,7 @@ function renderRunErrorBody(ctx: RenderContext): string {
     return renderFailure({
       headline: "Pullfrog's model credential for this run was refused.",
       detail:
-        "This is on Pullfrog's side, not your key or balance. Re-trigger the run to try again.",
+        "This is on Pullfrog's side, not your key or balance. Dispatch the run again via the rwx CLI (`rwx run`) to try again.",
       details: providerResponse(ctx),
       links: [DISCORD_LINK],
     });
@@ -575,7 +575,7 @@ function renderRunErrorBody(ctx: RenderContext): string {
     return renderFailure({
       headline: "This run outgrew the model's context window.",
       detail:
-        "Pick a model with a larger context window, or split the PR into smaller ones and re-trigger.",
+        "Pick a model with a larger context window, or split the PR into smaller ones and dispatch the run again via the rwx CLI (`rwx run`).",
       links: [pickModelLink(ctx.repo)],
     });
   }
@@ -597,7 +597,7 @@ function renderRunErrorBody(ctx: RenderContext): string {
   if (stopScript) {
     return renderFailure({
       headline: "This repo's stop script failed, so the run ended without finishing.",
-      detail: `It exited with code ${stopScript[1]}. Fix the script in this repo's settings, or re-trigger if the failure was temporary.`,
+      detail: `It exited with code ${stopScript[1]}. Fix the script in this repo's settings, or dispatch the run again via the rwx CLI (`rwx run`) if the failure was temporary.`,
       details: stopScript[2]?.trim()
         ? { summary: "Script output", text: stopScript[2].trim() }
         : undefined,
@@ -608,7 +608,7 @@ function renderRunErrorBody(ctx: RenderContext): string {
   if (UNSUBMITTED_REVIEW_PATTERN.test(message)) {
     return renderFailure({
       headline: "The agent finished without posting its review.",
-      detail: "It was reminded and still didn't, so the run stopped. Re-trigger to try again.",
+      detail: "It was reminded and still didn't, so the run stopped. Dispatch the run again via the rwx CLI (`rwx run`) to try again.",
     });
   }
 
