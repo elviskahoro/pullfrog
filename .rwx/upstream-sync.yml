@@ -5,6 +5,7 @@ on:
   cli:
     init:
       ref: ${{ event.git.sha }}
+      sync-prefix: sync/upstream-
 
 concurrency-pools:
   - id: elviskahoro/pullfrog:upstream-sync
@@ -54,6 +55,7 @@ tasks:
     docker: true
     timeout: 45m
     env:
+      SYNC_BRANCH_PREFIX: ${{ init.sync-prefix }}
       GH_TOKEN: ${{ vaults.upstream-sync.github-apps.rwx-automation-elviskahoro.token }}
       CONDUCTOR_ROUTINE_WEBHOOK: ${{ vaults['upstream-sync'].secrets.CONDUCTOR_ROUTINE_WEBHOOK }}
     run: dagger run "$HOME/ci-venv/bin/python" ci/main.py all
