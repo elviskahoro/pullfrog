@@ -24,7 +24,7 @@ UBUNTU = "ubuntu:24.04"
 NODE = "node:26.2.0-slim"
 PNPM = "10.27.0"  # matches package.json packageManager
 # git invokes this shell snippet itself; the token is read from the container env at run time.
-CRED_HELPER = "!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f"
+CRED_HELPER = "!gh auth git-credential"  # reads GH_TOKEN from the container env
 
 
 @dataclass
@@ -130,7 +130,7 @@ async def publish(res: Result) -> int:
     exists = ctr.with_exec(["git", "ls-remote", "--exit-code", "--heads", url, res.branch], expect=ReturnType.ANY)
     if await exists.exit_code() != 0:  # keep an existing branch: it may hold an agent's resolution
         await ctr.with_exec(
-            ["git", "-c", f"credential.helper={CRED_HELPER}", "push", url, f"HEAD:refs/heads/{res.branch}"]
+            ["git", "-c", "credential.helper=", "-c", f"credential.helper={CRED_HELPER}", "push", url, f"HEAD:refs/heads/{res.branch}"]
         ).sync()
 
     ctr = ctr.with_new_file("/tmp/body.md", pr_body(res))
