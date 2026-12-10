@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -163,16 +164,22 @@ async def resolve(res: Result) -> None:
 
     payload = json.dumps({"branch": res.branch, "conflicts": res.conflicts, "repo": FORK})
     hook = dag.set_secret("conductor-webhook", os.environ["CONDUCTOR_ROUTINE_WEBHOOK"])
-    await (
+    # Dagger caches exec results: bust the cache so a re-run really re-fires the webhook.
+    out = await (
         git_base()
         .with_secret_variable("HOOK", hook)
+        .with_env_variable("FIRED_AT", str(time.time()))
         .with_new_file("/tmp/payload.json", payload)
         .with_exec(
-            ["sh", "-c", 'curl -fsS -X POST "$HOOK" -H "Content-Type: application/json" '
-             '-H "User-Agent: upstream-sync/1.0" -d @/tmp/payload.json >/dev/null']
+            ["sh", "-c", 'curl -sS -X POST "$HOOK" -H "Content-Type: application/json" '
+             '-H "User-Agent: upstream-sync/1.0" -d @/tmp/payload.json -w "\\nHTTP %{http_code}\\n"']
         )
-        .sync()
+        .stdout()
     )
+    # Keep the response: it is the only record of whether Conductor accepted the run.
+    print(f"conductor webhook response: {out.strip()[:500]}")
+    if not any(f"HTTP {c}" in out for c in ("200", "201", "202")):
+        raise SystemExit("Conductor webhook did not accept the run")
     print("handed conflicts to Conductor routine")
 
 
