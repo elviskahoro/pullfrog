@@ -10,16 +10,12 @@ import { log } from "./cli.ts";
 import { onExitSignal } from "./exitHandler.ts";
 import type { GitHubAppPermissions } from "./github.ts";
 import { acquireNewToken, type OidcCredentials } from "./github.ts";
-<<<<<<< HEAD
-import { shellTokenPermissions, mirrorRolePermissions, formatPermissions } from "./roleMirror.ts"; // fork-only fixture
-=======
 import {
   formatPermissions,
   grantedReads,
   mirrorRolePermissions,
   shellTokenPermissions,
 } from "./roleMirror.ts";
->>>>>>> upstream/main
 import type { AppPermissions } from "./runContext.ts";
 import { maskSecret } from "./secretCommands.ts";
 
