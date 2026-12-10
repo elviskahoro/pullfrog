@@ -9,7 +9,7 @@ import type {
 import { log } from "./cli.ts";
 import { onExitSignal } from "./exitHandler.ts";
 import { acquireNewToken, type OidcCredentials } from "./github.ts";
-import { formatPermissions, mirrorRolePermissions, shellTokenPermissions } from "./roleMirror.ts";
+import { shellTokenPermissions, mirrorRolePermissions, formatPermissions } from "./roleMirror.ts"; // fork-only fixture
 import type { AppPermissions } from "./runContext.ts";
 import { maskSecret } from "./secretCommands.ts";
 
