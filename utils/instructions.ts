@@ -148,7 +148,7 @@ function getStandaloneModeInstructions(
   }
 
   const outputRequirement = outputSchema
-    ? `**REQUIRED structured output:** You MUST call \`${t("set_output")}\` before finishing. The tool expects a structured object matching a JSON Schema — inspect its parameter schema to see the exact shape. Omitting this call or providing non-conforming output will fail the action.`
+    ? `**REQUIRED structured output:** You MUST call \`${t("set_output")}\` before finishing. The tool expects a structured object matching a JSON Schema — inspect its parameter schema to see the exact shape. Omitting this call or providing non-conforming output will fail the action. You are a review gate: NEVER close, reopen, merge, or otherwise change the state of the issue or pull request you are reviewing (no close/merge tools, no \`gh pr close\`/\`gh pr merge\`). The verdict is your only output.`
     : `When you complete your task, call \`${t("set_output")}\` with the main result of your work (generated content, summary of changes, analysis results, etc.). This makes it available as a GitHub Action output named \`result\` for subsequent workflow steps to consume. When in doubt, prefer calling \`set_output\`—unused outputs are harmless, but missing outputs may break downstream steps.`;
 
   return `### Standalone mode

@@ -1153,6 +1153,20 @@ export async function main(): Promise<MainResult> {
       );
     }
 
+    // review-gate guard: a structured-output run must leave the object it reviewed open
+    if (outputSchema && payload.event.issue_number) {
+      const reviewed = await toolContext.octokit.rest.issues.get({
+        owner: toolContext.repo.owner,
+        repo: toolContext.repo.name,
+        issue_number: payload.event.issue_number,
+      });
+      if (reviewed.data.state !== "open") {
+        throw new Error(
+          `review gate must not change state: #${payload.event.issue_number} is ${reviewed.data.state}; reopen it manually`
+        );
+      }
+    }
+
     // success-path cleanup: postReview → persistSummary → persistLearnings →
     // failure-error-report → stranded-comment cleanup → job summary → output
     // marker. each step is best-effort; see `finalizeSuccessRun` for ordering
