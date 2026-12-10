@@ -21,7 +21,7 @@ tasks:
     cache: false
     with:
       repository: https://github.com/elviskahoro/pullfrog.git
-      ref: main
+      ref: ${{ init.ref }}
       preserve-git-dir: true
       fetch-full-depth: true
       github-token: ${{ github.token }}
@@ -48,10 +48,11 @@ tasks:
   - key: open-pr
     use: [code, merge, verify]
     env:
-      # github.token (rwx-integration bot) is read-only: pushes 403. Needs a PAT/app token with contents+PR write.
-      GH_TOKEN: ${{ vaults['upstream-sync'].secrets.SYNC_GITHUB_TOKEN }}
+      # RWX-minted GitHub app token (github.token is read-only).
+      GH_TOKEN: ${{ vaults.upstream-sync.github-apps.rwx-automation-elviskahoro.token }}
     run: |
       [ "$(cat .sync-out/state)" = noop ] && exit 0
+      command -v gh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; }
       bash scripts/upstream-sync/open-pr.sh
 
   - key: resolve
