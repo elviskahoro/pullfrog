@@ -125,3 +125,19 @@ describe("reportStatusChecks: verdict after a run that pushed", () => {
     expect(created[0]?.conclusion).toBe("success");
   });
 });
+
+describe("reportStatusChecks: failed review", () => {
+  it("posts a neutral check on the reviewed head", async () => {
+    const { ctx, created } = makeCtx({ verdicts: {}, mode: "Review" });
+    await reportStatusChecks(ctx, { runSucceeded: false });
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ head_sha: FROM, conclusion: "neutral" });
+    expect(created[0]?.output.title).toBe("Review did not complete");
+  });
+
+  it("does not shadow an existing verdict", async () => {
+    const { ctx, created } = makeCtx({ verdicts: { [FROM]: "success" }, mode: "Review" });
+    await reportStatusChecks(ctx, { runSucceeded: false });
+    expect(created).toHaveLength(0);
+  });
+});
