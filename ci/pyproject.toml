@@ -1,0 +1,6 @@
+[project]
+name = "pullfrog-fork-ci"
+version = "0.0.0"
+description = "Dagger program for the upstream sync (local + RWX parity)"
+requires-python = ">=3.11"
+dependencies = ["dagger-io==0.21.8"]
