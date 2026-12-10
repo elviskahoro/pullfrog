@@ -7,6 +7,13 @@ import { log } from "./cli.ts";
 import { retryTransientOctokit } from "./isTransientNetworkError.ts";
 import { patchWorkflowRunFields } from "./patchWorkflowRunFields.ts";
 
+/**
+ * the safety-net re-review dispatches itself, so a fix/re-review cycle that never converges
+ * would run (and bill) forever. each dispatch carries its chain depth; past this cap the
+ * action stops dispatching and leaves further rate-limiting to the server.
+ */
+export const MAX_SAFETY_NET_DEPTH = 5;
+
 const RE_REVIEW_PREAMBLE =
   "Incrementally re-review the new commits on this pull request. Use the IncrementalReview mode.";
 
@@ -72,6 +79,14 @@ async function dispatchFollowUpReReview(ctx: ToolContext, reviewedSha: string): 
     return;
   }
 
+  const depth = Number(dispatched.safety_net_depth) || 0;
+  if (depth >= MAX_SAFETY_NET_DEPTH) {
+    log.warning(
+      `safety net: ${depth} chained follow-up re-reviews without converging — not re-dispatching`
+    );
+    return;
+  }
+
   const pr = await ctx.octokit.rest.pulls.get({
     owner: ctx.repo.owner,
     repo: ctx.repo.name,
@@ -96,6 +111,7 @@ async function dispatchFollowUpReReview(ctx: ToolContext, reviewedSha: string): 
     branch: pr.data.head.ref,
     before_sha: reviewedSha,
     silent: true,
+    safety_net_depth: depth + 1,
   };
   if (ctx.payload.event.authorPermission) {
     event.authorPermission = ctx.payload.event.authorPermission;
