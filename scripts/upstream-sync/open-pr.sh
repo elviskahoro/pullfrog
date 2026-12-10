@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Push sync branch and open (or update) the PR. Needs GH_TOKEN.
 set -euo pipefail
+# gh resolves a fork's base repo to its parent (upstream); pin it to the fork.
+export GH_REPO="${GH_REPO:-elviskahoro/pullfrog}"
 OUT="${OUT:-.sync-out}"; branch=$(cat "$OUT/branch"); state=$(cat "$OUT/state")
 # git/clone does not persist credentials; authenticate pushes with GH_TOKEN.
 git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/elviskahoro/pullfrog.git"
