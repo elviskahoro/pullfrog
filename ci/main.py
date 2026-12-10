@@ -118,6 +118,7 @@ def pr_body(res: Result) -> str:
     out += [f"- {f}" for f in res.fork_files_touched] or ["- none"]
     if res.conflicts:
         out += ["", "### Unresolved conflicts (Conductor agent resolving)"] + [f"- {f}" for f in res.conflicts]
+    out += ["", "**Merge with \"Create a merge commit\"** (not squash/rebase) so upstream stays in main's ancestry."]
     out += ["", "See docs/upstream-sync.md. Human merges."]
     return "\n".join(out)
 
