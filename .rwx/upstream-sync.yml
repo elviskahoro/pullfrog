@@ -31,18 +31,25 @@ tasks:
     run: bash scripts/upstream-sync/sync.sh
     filter: [scripts, .fork, .git]
 
+  - key: node
+    call: nodejs/install 1.2.1
+    with:
+      node-version: 26.2.0
+    use: code
+
   - key: verify
-    use: [code, merge]
+    use: [node, merge]
     run: |
       state=$(cat .sync-out/state)
       if [ "$state" = clean ]; then
-        corepack enable && pnpm install --frozen-lockfile && pnpm typecheck && pnpm exec vitest run
+        npm install -g pnpm@10.27.0 && pnpm install --frozen-lockfile && pnpm typecheck && pnpm exec vitest run --exclude test/ci.test.ts  # ci.test.ts assumes monorepo layout
       fi
 
   - key: open-pr
     use: [code, merge, verify]
     env:
-      GH_TOKEN: ${{ github.token }}
+      # github.token (rwx-integration bot) is read-only: pushes 403. Needs a PAT/app token with contents+PR write.
+      GH_TOKEN: ${{ vaults['upstream-sync'].secrets.SYNC_GITHUB_TOKEN }}
     run: |
       [ "$(cat .sync-out/state)" = noop ] && exit 0
       bash scripts/upstream-sync/open-pr.sh
