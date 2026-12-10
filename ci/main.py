@@ -55,7 +55,7 @@ def git_base() -> dagger.Container:
 
 
 async def sync() -> Result:
-    repo = dag.host().directory(".", exclude=["node_modules", ".context", ".rwx/downloads"])
+    repo = dag.host().directory(".", exclude=["node_modules", ".context", ".rwx/downloads", "*.tar.gz"])
     ctr = git_base().with_directory("/repo", repo).with_workdir("/repo")
 
     # `remote add` fails if it exists; make it idempotent.
@@ -84,7 +84,7 @@ async def sync() -> Result:
 
     unmerged = (await merge.with_exec(["git", "diff", "--name-only", "--diff-filter=U"]).stdout()).split()
     # Commit the markers so a Conductor agent can resolve them on the pushed branch.
-    wip = merge.with_exec(["git", "add", "-A"]).with_exec(
+    wip = merge.with_exec(["git", "add", "-u"])  # tracked paths only; never stray files.with_exec(
         ["git", "commit", "-q", "-m", f"WIP: unresolved upstream merge conflicts ({sha})"]
     )
     return Result("conflicts", branch, commits, flagged, unmerged, wip)
