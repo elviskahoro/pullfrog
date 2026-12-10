@@ -21,6 +21,7 @@ tasks:
   - key: dagger-cli-install
     run: |
       v=0.21.8
+      cd "$(mktemp -d)"  # keep the tarball out of the workspace the sync task inherits
       base=https://dl.dagger.io/dagger/releases/$v
       curl -fsSLO $base/dagger_v${v}_linux_amd64.tar.gz
       curl -fsSL $base/checksums.txt | grep "dagger_v${v}_linux_amd64.tar.gz" | sha256sum -c -

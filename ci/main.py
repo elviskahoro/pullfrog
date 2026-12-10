@@ -83,8 +83,12 @@ async def sync() -> Result:
         return Result("clean", branch, commits, flagged, [], merge)
 
     unmerged = (await merge.with_exec(["git", "diff", "--name-only", "--diff-filter=U"]).stdout()).split()
+    if not unmerged:  # merge failed for another reason; `add -A --` with no paths would stage everything
+        raise RuntimeError(f"merge of upstream/main ({sha}) failed without conflicted paths")
     # Commit the markers so a Conductor agent can resolve them on the pushed branch.
-    wip = merge.with_exec(["git", "add", "-A"]).with_exec(
+    # Stage only the conflicted paths: `add -A` would also sweep in untracked files the
+    # host checkout carries (e.g. the dagger CLI tarball RWX downloads next to it).
+    wip = merge.with_exec(["git", "add", "-A", "--", *unmerged]).with_exec(
         ["git", "commit", "-q", "-m", f"WIP: unresolved upstream merge conflicts ({sha})"]
     )
     return Result("conflicts", branch, commits, flagged, unmerged, wip)
