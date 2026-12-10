@@ -84,7 +84,8 @@ async def sync() -> Result:
 
     unmerged = (await merge.with_exec(["git", "diff", "--name-only", "--diff-filter=U"]).stdout()).split()
     # Commit the markers so a Conductor agent can resolve them on the pushed branch.
-    wip = merge.with_exec(["git", "add", "-u"])  # tracked paths only; never stray files.with_exec(
+    # `add -u` stages tracked paths only, never stray files.
+    wip = merge.with_exec(["git", "add", "-u"]).with_exec(
         ["git", "commit", "-q", "-m", f"WIP: unresolved upstream merge conflicts ({sha})"]
     )
     return Result("conflicts", branch, commits, flagged, unmerged, wip)
