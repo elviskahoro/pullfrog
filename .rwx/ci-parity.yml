@@ -1,0 +1,55 @@
+# Local-parity check: runs the exact command a developer runs (`ci/run.sh sync`) from a clean
+# clone, with no secrets and no sync-specific wiring. Side-effect free (sync never pushes).
+# Run: rwx run .rwx/ci-parity.yml --wait
+on:
+  cli:
+    init:
+      ref: ${{ event.git.sha }}
+
+concurrency-pools:
+  - id: elviskahoro/pullfrog:ci-parity
+    capacity: 1
+    on-overflow: cancel-running
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+tasks:
+  - key: dagger-cli-install
+    run: |
+      v=0.21.8
+      cd /tmp
+      base=https://dl.dagger.io/dagger/releases/$v
+      curl -fsSLO $base/dagger_v${v}_linux_amd64.tar.gz
+      curl -fsSL $base/checksums.txt | grep "dagger_v${v}_linux_amd64.tar.gz" | sha256sum -c -
+      sudo tar -C /usr/local/bin -xzf dagger_v${v}_linux_amd64.tar.gz dagger
+
+  - key: uv-install
+    run: |
+      sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv
+      python3 -m venv "$HOME/uv-venv"
+      "$HOME/uv-venv/bin/pip" install -q uv==0.9.0 || "$HOME/uv-venv/bin/pip" install -q uv
+      sudo ln -sf "$HOME/uv-venv/bin/uv" /usr/local/bin/uv
+
+  - key: dagger-engine-warm
+    use: dagger-cli-install
+    docker: preserve-data
+    run: |
+      for i in 1 2 3; do docker pull registry.dagger.io/engine:v0.21.8 && break; sleep 5; done
+
+  - key: code
+    call: git/clone 2.4.1
+    cache: false
+    with:
+      repository: https://github.com/elviskahoro/pullfrog.git
+      ref: ${{ init.ref }}
+      preserve-git-dir: true
+      fetch-full-depth: true
+      github-token: ${{ github.token }}
+
+  - key: parity
+    use: [code, dagger-cli-install, uv-install, dagger-engine-warm]
+    docker: true
+    timeout: 45m
+    run: ci/run.sh sync
