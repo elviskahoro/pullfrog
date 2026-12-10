@@ -505,26 +505,19 @@ export const bundledProviders = {
       // fact. saying it in the picker is the half that stops the run happening.
       "kimi-k3": {
         displayName: "Kimi K3",
-        description: "1M context, but only on Allegretto and above · Moderato caps it at 256K",
-        resolve: "kimi-code-plan-cn/k3",
-        effort: ["none", "low", "high", "max"],
-        subagentModel: "kimi-k2",
-      },
-      // `preferred` sits on the 256K variant rather than the 1M flagship, which
-      // inverts the usual "top tier wins" rule for a reason specific to Kimi:
-      // below Allegretto the two are the SAME 256K ceiling and `k3` charges
-      // roughly double the quota for it, so on the median tier the flagship is
-      // strictly dominated rather than merely pricier. This flag seeds the
-      // onboarding pick (`getRecommendedSlug`) and wins key-only auto-select
-      // (`autoSelectModel`), which are exactly the two moments nobody has
-      // chosen yet.
-      "kimi-k3-256k": {
-        displayName: "Kimi K3 256K",
-        description: "Same model at 256K for ~half the quota · Moderato or above",
-        resolve: "kimi-code-plan-cn/k3-256k",
-        effort: ["none", "low", "high", "max"],
+        description: "1M context on Pro (Allegretto) and above · Plus (Moderato) caps it at 256K",
+        resolve: "kimi-code-plan-cn/k3.1-pro",
+        effort: ["low", "high", "max"],
         preferred: true,
         subagentModel: "kimi-k2",
+      },
+      // Kimi retires `k3` and `k3-256k` from the plan on 2026-12-18 and K3.1 Pro
+      // has no 256K variant, so stored picks fold into `kimi-k3`.
+      "kimi-k3-256k": {
+        displayName: "Kimi K3 256K",
+        resolve: "kimi-code-plan-cn/k3-256k",
+        effort: ["none", "low", "high", "max"],
+        fallback: "kimi-for-coding/kimi-k3",
       },
       "kimi-k2": {
         displayName: "Kimi K2",
@@ -570,7 +563,7 @@ export const bundledProviders = {
       },
       "muse-ember": {
         displayName: "Muse Ember",
-        resolve: "meta/muse-ember-1.0",
+        resolve: "meta/muse-ember-1.1",
         effort: ["minimal", "low", "medium", "high", "xhigh", "max"],
         openRouterResolve: "openrouter/meta/muse-ember",
       },
@@ -1224,6 +1217,9 @@ export const bundledProviders = {
         resolve: "opencode-go/hy3",
         effort: ["none", "low", "high"],
         openRouterResolve: "openrouter/tencent/hy3",
+        // models.dev deprecated Go's hy3 on 2026-12-07; stored picks land on Hy4,
+        // the family's successor, as kimi-k2 picks land on K3.
+        fallback: "opencode-go/hy4",
       },
       // a sibling, not a bump of `hy3`: Hy4 (GA 2026-11-04) costs 4-6x as much on
       // Go (0.834/2.501), so moving `hy3` would reprice every repo pinned to it.
@@ -1703,7 +1699,7 @@ export const bundledProviders = {
       },
       "muse-ember": {
         displayName: "Muse Ember",
-        resolve: "vercel/meta/muse-ember",
+        resolve: "vercel/meta/muse-ember-1.1",
         effort: ["minimal", "low", "medium", "high", "xhigh", "max"],
       },
       "mistral-large": {

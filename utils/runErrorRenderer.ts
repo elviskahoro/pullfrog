@@ -62,6 +62,7 @@
  */
 
 import type { AgentCredential } from "../agents/shared.ts";
+import { getModelProviderKey, getProviderGatewayUrl, PROVIDER_GATEWAY_URL_ENV } from "../models.ts";
 import type { AgentDiagnostic } from "./agentHangReport.ts";
 import { formatAgentHangBody } from "./agentHangReport.ts";
 import {
@@ -163,6 +164,17 @@ function isContextOverflowError(message: string): boolean {
 }
 
 /**
+ * the variable naming the customer endpoint the run's provider was re-pointed at, if any. keyless
+ * auth's own loopback gateway sets the same variable and is not the customer's.
+ */
+function customerEndpointEnv(model: string | undefined): string | undefined {
+  const url = getProviderGatewayUrl(model);
+  if (!model || !url || /^https?:\/\/(localhost|127\.|\[::1\])/.test(url)) return undefined;
+  const provider = getModelProviderKey(model);
+  return provider ? PROVIDER_GATEWAY_URL_ENV[provider] : undefined;
+}
+
+/**
  * OpenCode Zen's own server-side refusal (its `zen.api.error.noProviderAvailable`
  * string), not a CLI or catalog fault: the model is real and listed, but the
  * account's plan cannot be routed to it. Distinct from
@@ -196,6 +208,9 @@ function isZenFreeTierGateError(message: string): boolean {
  * ended here with a bare `Run failed.`, while the fix is one flag.
  */
 const RUN_TIMEOUT_PATTERN = /^agent run timed out after (\S+)/;
+
+/** the run stopped itself just before GitHub would cancel it on a `timeout-minutes` (`workflow.ts`) */
+const JOB_TIMEOUT_PATTERN = /^agent run timed out ahead of the (job|step)'s timeout-minutes: (\S+)/;
 
 /** `postRun`'s gate: the repo's stop script still failed after the agent's retries. */
 const STOP_SCRIPT_PATTERN = /^stop hook failed \(exit code (-?\d+)\): ([\s\S]*)$/;
@@ -572,6 +587,15 @@ function renderRunErrorBody(ctx: RenderContext): string {
   if (isZenFreeTierGateError(message)) return formatZenFreeTierGate(ctx);
 
   if (isContextOverflowError(message)) {
+    // Claude Code compacts on the usage the endpoint reports, so an endpoint that over-reports thrashes on a small PR
+    const endpoint = customerEndpointEnv(ctx.model);
+    if (endpoint && /Autocompact is thrashing/i.test(message)) {
+      return renderFailure({
+        headline: "Claude Code's context filled up again right after every compaction.",
+        detail: `This run went through the endpoint in \`${endpoint}\`, and Claude Code decides when to compact from the token usage that endpoint reports. An endpoint that reports more input tokens than it was sent causes this, so check its usage figures against Anthropic's API.`,
+        links: [{ label: "Gateways", url: "https://pullfrog.com/docs/gateways" }],
+      });
+    }
     return renderFailure({
       headline: "This run outgrew the model's context window.",
       detail:
@@ -590,6 +614,16 @@ function renderRunErrorBody(ctx: RenderContext): string {
         { label: "Repo settings", url: repoConsoleUrl(ctx.repo) },
         { label: "Flags", url: "https://pullfrog.com/docs/flags" },
       ],
+    });
+  }
+
+  const jobTimeout = JOB_TIMEOUT_PATTERN.exec(message);
+  if (jobTimeout) {
+    const owner = jobTimeout[1] === "job" ? "the job" : "the Pullfrog step";
+    return renderFailure({
+      headline: `This run stopped just before ${owner}'s \`timeout-minutes: ${jobTimeout[2]}\`, while still working.`,
+      detail: `Raise or remove \`timeout-minutes\` on ${owner} in the workflow file. A smaller PR or a lower effort also finishes sooner.`,
+      links: [{ label: "Custom workflows", url: "https://pullfrog.com/docs/custom-workflows" }],
     });
   }
 
