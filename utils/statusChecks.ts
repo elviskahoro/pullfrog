@@ -128,6 +128,10 @@ export async function reportStatusChecks(
     ctx.toolState.selectedMode !== "IncrementalReview";
   // a review that failed before recording a verdict leaves the head it was reviewing "Expected"
   // forever; a cancelled run never reaches here, so only the server-side reaper can cover it.
+  // decision (#11): failed runs are covered here (neutral check). cancelled runs are out of the
+  // action's reach (the process is killed), so the reaper / `workflow_run.completed` webhook in
+  // `pullfrog/app` owns them: it should post the same neutral `pullfrog-approval` on the run's
+  // head when it closes out a cancelled review run that left no verdict. tracked in #4.
   const failedReview =
     !params.runSucceeded &&
     !approval &&
