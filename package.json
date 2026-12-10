@@ -1,10 +1,6 @@
 {
   "name": "pullfrog",
-<<<<<<< HEAD
-  "version": "0.1.173",
-=======
   "version": "0.1.174",
->>>>>>> upstream/main
   "cliContractVersion": "1",
   "type": "module",
   "bin": {
