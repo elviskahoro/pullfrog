@@ -19,6 +19,7 @@ from dagger import ReturnType, dag
 
 FORK = os.environ.get("FORK_REPO", "elviskahoro/pullfrog")
 UPSTREAM_URL = os.environ.get("UPSTREAM_URL", "https://github.com/pullfrog/pullfrog.git")
+BRANCH_PREFIX = os.environ.get("SYNC_BRANCH_PREFIX", "sync/upstream-")  # tests override; must stay under sync/
 UBUNTU = "ubuntu:24.04"
 NODE = "node:26.2.0-slim"
 PNPM = "10.27.0"  # matches package.json packageManager
@@ -67,7 +68,7 @@ async def sync() -> Result:
         return Result("noop")
 
     sha = (await ctr.with_exec(["git", "rev-parse", "--short=7", "upstream/main"]).stdout()).strip()
-    branch = f"sync/upstream-{sha}"
+    branch = f"{BRANCH_PREFIX}{sha}"
     ctr = ctr.with_exec(["git", "checkout", "-B", branch])
     commits = (await ctr.with_exec(["git", "log", "--oneline", "HEAD..upstream/main"]).stdout()).strip()
     base = (await ctr.with_exec(["git", "merge-base", "HEAD", "upstream/main"]).stdout()).strip()
