@@ -46,7 +46,7 @@ export const SECRET_HOME_SUBDIR = ".pullfrog/secrets";
 
 function createSecretDir(): string {
   const base = process.env.PULLFROG_SECRET_HOME || process.env.HOME || homedir();
-  const secretDir = join(base, SECRET_HOME_SUBDIR, randomUUID());
+  const secretDir = join(base, SECRET_HOME_SUBDIR, randomUUID()); // fork-only fixture
   mkdirSync(secretDir, { recursive: true, mode: 0o700 });
   return secretDir;
 }
