@@ -233,7 +233,8 @@ function buildCommonTools(ctx: ToolContext, outputSchema?: JsonSchema): Pullfrog
   // (`gh issue close`, `gh pr close`). below it, `close_current`/`reopen_current`
   // (always registered above) are the only state changes available, because no
   // token scope expresses "act only on the object you authored".
-  if (ctx.ghToken) {
+  // structured-output (gate) runs never get `gh`: it can close or edit the reviewed PR
+  if (ctx.ghToken && !outputSchema) {
     tools.push(GhTool(ctx));
   }
 
@@ -248,15 +249,20 @@ export function buildOrchestratorTools(
     ...buildCommonTools(ctx, outputSchema),
     ReportProgressTool(ctx),
     SelectModeTool(ctx),
-    PushBranchTool(ctx),
-    PushTagsTool(ctx),
-    DeleteBranchTool(ctx),
-    CreatePullRequestTool(ctx),
-    UpdatePullRequestBodyTool(ctx),
   ];
+  // a structured-output run (review gate) returns a verdict and writes nothing else to the repo
+  if (!outputSchema) {
+    tools.push(
+      PushBranchTool(ctx),
+      PushTagsTool(ctx),
+      DeleteBranchTool(ctx),
+      CreatePullRequestTool(ctx),
+      UpdatePullRequestBodyTool(ctx)
+    );
+  }
   // only registered in signed-commits mode so the tool never tempts agents
   // on repos where plain git commit + push_branch is the canonical flow
-  if (ctx.signedCommits) {
+  if (ctx.signedCommits && !outputSchema) {
     tools.push(CommitChangesTool(ctx));
   }
   if (ctx.agentId === "codex" && ctx.payload.shell !== "disabled") {
