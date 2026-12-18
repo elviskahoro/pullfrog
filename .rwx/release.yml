@@ -1,0 +1,125 @@
+# Tag and release a version npm already serves, without the RELEASE_TAG_KEY deploy key that
+# publish.yml's `finish` job needs:
+#
+#   rwx dispatch release --ref main --param notes="$(cat notes.md)" --wait
+#
+# Same shape as sdk-python-attio's .rwx/release.yml: the only credential is a short-lived
+# installation token that RWX mints per run for the `rwx-automation-elviskahoro` GitHub App, held
+# in the `pullfrog-release` vault (locked to main, approvals off). Nothing long-lived is stored.
+# The app must be installed on this repository and be a bypass actor on the "Release tags" ruleset.
+#
+# publish.yml's `stage` job still stages the version on npm and a maintainer still approves it with
+# 2FA; this pipeline starts after that, so it never moves a tag past what npm serves. Re-runs are
+# safe: an existing version tag is reused, never moved, and the major tag only moves when npm's
+# `latest` is this version. main is never pushed to; the only refs pushed are tags.
+on:
+  dispatch:
+    - key: release
+      title: Tag and release a version npm serves
+      params:
+        - key: notes
+          description: Release notes in Markdown, the body of the GitHub release.
+          required: true
+      init:
+        commit-sha: ${{ event.git.sha }}
+        notes: ${{ event.dispatch.params.notes }}
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+concurrency-pools:
+  - id: elviskahoro/pullfrog:release
+    capacity: 1
+    on-overflow: queue
+
+tasks:
+  - key: code
+    call: git/clone 2.4.1
+    with:
+      repository: https://github.com/elviskahoro/pullfrog.git
+      ref: ${{ init.commit-sha }}
+      preserve-git-dir: true
+
+  # Uncached: npm and the remote tags are external state that changes between runs at one commit.
+  - key: preflight
+    use: code
+    cache: false
+    env:
+      NOTES: ${{ init.notes }}
+    run: |
+      set -euo pipefail
+      [ -n "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ] || { echo "notes are empty" >&2; exit 1; }
+      version="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+      curl -sf "https://registry.npmjs.org/pullfrog/${version}" > /dev/null \
+        || { echo "npm does not serve pullfrog@${version} yet; approve the staged version first" >&2; exit 1; }
+      latest="$(curl -sf https://registry.npmjs.org/-/package/pullfrog/dist-tags | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest"])')"
+      printf '%s' "${version}" > "$RWX_VALUES/version"
+      printf '%s' "v${version}" > "$RWX_VALUES/tag"
+      printf '%s' "v${version%%.*}" > "$RWX_VALUES/major"
+      printf '%s' "${latest}" > "$RWX_VALUES/latest"
+
+  - key: tag
+    use: code
+    after: preflight
+    cache: false
+    env:
+      TAG: ${{ tasks.preflight.values.tag }}
+      MAJOR: ${{ tasks.preflight.values.major }}
+      VERSION: ${{ tasks.preflight.values.version }}
+      LATEST: ${{ tasks.preflight.values.latest }}
+      GITHUB_TOKEN: ${{ vaults.pullfrog-release.github-apps.rwx-automation-elviskahoro.token }}
+    run: |
+      set -euo pipefail
+      if [ -z "${GITHUB_TOKEN}" ]; then
+        echo "No token from the rwx-automation-elviskahoro GitHub App. Check that it is in the pullfrog-release vault and installed on this repository." >&2
+        exit 1
+      fi
+      git config user.name "rwx-automation-elviskahoro[bot]"
+      git config user.email "357120051+rwx-automation-elviskahoro[bot]@users.noreply.github.com"
+      remote=https://github.com/elviskahoro/pullfrog.git
+      push() {
+        git -c credential.helper= \
+          -c 'credential.helper=!f() { echo username=x-access-token; echo "password=${GITHUB_TOKEN}"; }; f' \
+          push "$@"
+      }
+
+      if git ls-remote --exit-code --tags "$remote" "refs/tags/${TAG}" > /dev/null; then
+        echo "${TAG} already exists; reusing it"
+      else
+        git tag -a "${TAG}" -m "Release ${VERSION}" HEAD
+        push "$remote" "refs/tags/${TAG}:refs/tags/${TAG}"
+        echo "created ${TAG}"
+      fi
+
+      # a late approval must not drag the major tag back: only npm's `latest` owns it
+      if [ "${LATEST}" != "${VERSION}" ]; then
+        echo "npm latest is ${LATEST}, so ${MAJOR} stays where it is"
+        exit 0
+      fi
+      git fetch -q "$remote" "refs/tags/${TAG}"
+      push --force "$remote" "$(git rev-parse 'FETCH_HEAD^{commit}'):refs/tags/${MAJOR}"
+      echo "moved ${MAJOR} to ${VERSION}"
+
+  # last, and cosmetic: its failure costs a re-run, never a consumer outage
+  - key: github-release
+    use: code
+    after: tag
+    cache: false
+    env:
+      TAG: ${{ tasks.preflight.values.tag }}
+      NOTES: ${{ init.notes }}
+      GITHUB_TOKEN: ${{ vaults.pullfrog-release.github-apps.rwx-automation-elviskahoro.token }}
+    run: |
+      set -euo pipefail
+      api=https://api.github.com/repos/elviskahoro/pullfrog/releases
+      auth=(-H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/vnd.github+json")
+      body="$(python3 -c 'import json,os; print(json.dumps({"tag_name": os.environ["TAG"], "name": os.environ["TAG"], "body": os.environ["NOTES"]}))')"
+      id="$(curl -s "${auth[@]}" "${api}/tags/${TAG}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+      if [ -n "${id}" ]; then
+        curl -sf -X PATCH "${auth[@]}" "${api}/${id}" -d "${body}" > /dev/null
+        echo "rewrote the notes of the existing ${TAG} release"
+      else
+        curl -sf -X POST "${auth[@]}" "${api}" -d "${body}" > /dev/null
+        echo "created the ${TAG} release"
+      fi
